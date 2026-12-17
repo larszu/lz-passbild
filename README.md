@@ -38,3 +38,5 @@ python -m PyInstaller --noconfirm Passbild.spec
 Die Build-Matrix umfasst macOS auf Apple Silicon und Intel, Windows x64 sowie Linux x64 und ARM64. Der Pakettest `--self-test` prüft das Laden des Modells und beide Exportpfade. [Build-Workflow](.github/workflows/build.yml)
 
 YuNet stammt aus dem [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet). Das mitgelieferte Modell ist unter MIT lizenziert. [Modelllizenz](assets/YUNET-LICENSE)
+
+
