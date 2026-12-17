@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMainWindow, QMessageBox, QPushButton, QScrollArea, QSlider, QVBoxLayout, QWidget
 )
 
+from studio import Studio
 from photo import (
     auto_crop, detect_faces, fit_crop, max_height, read_photo, render_crop, review, write_jpeg, write_sheet
 )
@@ -217,6 +218,9 @@ class Window(QMainWindow):
         header.addLayout(heading, 1)
         self.open_button = QPushButton("Foto öffnen …", objectName="primary")
         self.open_button.clicked.connect(self.choose)
+        self.studio = QPushButton("Studio …")
+        self.studio.clicked.connect(self.open_studio)
+        header.addWidget(self.studio)
         header.addWidget(self.open_button)
         layout.addLayout(header)
 
@@ -308,9 +312,19 @@ class Window(QMainWindow):
             action.triggered.connect(callback)
             menu.addAction(action)
 
+    def open_studio(self):
+        import sqlite3
+        try:
+            dialog = Studio(self)
+            dialog.exec()
+            dialog.deleteLater()
+        except (OSError, sqlite3.Error):
+            QMessageBox.warning(self, "Studio", "Lokale Ablage nicht verfügbar.")
+
     def ensure_controls(self):
         busy = self.pending is not None
         self.open_button.setEnabled(not busy)
+        self.studio.setEnabled(not busy)
         for item in (self.profile, self.reset, self.rotate, self.guides, self.zoom, self.jpg, self.pdf):
             item.setEnabled(self.image is not None and not busy)
         self.canvas.setEnabled(not busy)

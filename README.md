@@ -40,3 +40,11 @@ Die Build-Matrix umfasst macOS auf Apple Silicon und Intel, Windows x64 sowie Li
 YuNet stammt aus dem [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet). Das mitgelieferte Modell ist unter MIT lizenziert. [Modelllizenz](assets/YUNET-LICENSE)
 
 
+
+## Studio ab 0.2
+
+Unter **Studio** eine Systemkamera wählen oder zuvor ein Porträt öffnen. Nach Prüfung des Ausschnitts und der Einwilligung eine Frist wählen und den privaten Studiocode erstellen. Der A6-Beleg lässt sich als PDF sichern und über den Systemdialog des PDF-Readers drucken. Den Code vor dem Schließen sichern. Ohne ihn ist kein Nachdruck möglich.
+
+Am selben Rechner genügt der Code per Kamera, PNG oder Handscanner. Für einen zweiten Arbeitsplatz das verschlüsselte .lzphoto-Paket getrennt vom Code übergeben und beim Abruf auswählen. Wer beides besitzt, kann das Bild entschlüsseln. Die App prüft die Abruffrist anhand der lokalen Uhr. Die Frist schützt keine externen Kopien vor einer Entschlüsselung außerhalb der App. Die lokale Datenbank entfernt abgelaufene Einträge beim nächsten Zugriff. Exportierte Kopien separat verwalten.
+
+Der Studiocode ist ein eigenes Testformat. Er ist beim Bürgeramt ungültig. Die App hat keine Behördenanbindung oder Zertifizierung. Die Kamera kann auch virtuelle Quellen anzeigen. Die Bildprüfung bestätigt weder eine Liveaufnahme noch die Identität.

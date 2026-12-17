@@ -14,5 +14,5 @@ dist = COLLECT(exe, analysis.binaries, analysis.datas, name='LZ Passbild', upx=F
 if platform == 'darwin':
     app = BUNDLE(
         dist, name='LZ Passbild.app', icon=icon, bundle_identifier='de.larszu.passbild',
-        info_plist={'CFBundleShortVersionString': '0.1.0', 'NSHighResolutionCapable': True}
+        info_plist={'CFBundleShortVersionString': '0.2.0', 'NSCameraUsageDescription': 'Porträt aufnehmen oder privaten Studiocode scannen.', 'NSHighResolutionCapable': True}
     )
