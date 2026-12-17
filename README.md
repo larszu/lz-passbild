@@ -19,7 +19,7 @@ Die App speichert eigene JPG- und PDF-Dateien für Vorschau, Druck oder Anwendun
 
 ## Start und Build
 
-Die Python-App verwendet Qt Widgets ohne Browser oder Electron. Die Pakete enthalten die Laufzeit. Den gesamten entpackten Ordner auf Windows und Linux zusammenlassen. Unter Linux werden für die Oberfläche die Qt-Systembibliotheken der Distribution benötigt, unter Debian oder Ubuntu beispielsweise `libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libfontconfig1`. Das macOS-Paket benötigt macOS 15 oder neuer.
+Die Python-App verwendet Qt Widgets ohne Browser oder Electron. Die Pakete enthalten die Laufzeit. Den gesamten entpackten Ordner auf Windows und Linux zusammenlassen. Unter Linux werden für die Oberfläche die Qt-Systembibliotheken der Distribution benötigt, unter Debian oder Ubuntu beispielsweise `libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libfontconfig1` sowie GLib (`libglib2.0-0t64` unter Ubuntu 24.04). Das macOS-Paket benötigt macOS 15 oder neuer.
 
 Mit Python 3.12 aus dem Quellcode starten:
 
