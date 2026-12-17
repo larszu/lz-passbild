@@ -22,6 +22,7 @@ from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 
+from tether import Tether, feedback
 from photo import write_jpeg, read_photo, review
 
 PREFIX = "LZ-STUDIO-1."
@@ -125,6 +126,11 @@ class Camera(QDialog):
         self.live.setFixedSize(640, 400)
         self.live.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.live)
+        self.indicator = QLabel()
+        self.indicator.setWordWrap(True)
+        self.indicator.setMaximumWidth(640)
+        layout.addWidget(self.indicator)
+        self.next_check = 0
         self.take = QPushButton("Code lesen" if scan else "Aufnehmen")
         self.take.clicked.connect(self.capture)
         layout.addWidget(self.take)
@@ -157,6 +163,14 @@ class Camera(QDialog):
             self.take.setEnabled(False)
             self.live.setText("Kein Kamerabild")
             return
+        if not self.scan and time.monotonic() >= self.next_check:
+            try:
+                sample = cv2.resize(frame, (640, max(1, round(640 * frame.shape[0] / frame.shape[1]))))
+                image = Image.fromarray(cv2.cvtColor(sample, cv2.COLOR_BGR2RGB))
+                self.indicator.setText(feedback(image, self.parent().parent().profile.currentIndex() == 1))
+            except (cv2.error, ValueError, OSError):
+                self.indicator.setText("Live-Prüfung nicht verfügbar")
+            self.next_check = time.monotonic() + 0.6
         self.frame = frame
         self.take.setEnabled(True)
         height, width = frame.shape[:2]
@@ -182,7 +196,8 @@ class Studio(QDialog):
         layout = QVBoxLayout(self)
         layout.addWidget(QLabel(NOTICE))
         layout.addWidget(QLabel("Aufnahme"))
-        self.button(layout, "Kamera öffnen", self.shoot)
+        self.button(layout, "USB-Kamera · gPhoto2", self.tether)
+        self.button(layout, "Webcam öffnen", self.shoot)
         layout.addWidget(QLabel("Verschlüsselte Ablage auf diesem Rechner"))
         self.days = QComboBox()
         for days in (1, 7, 30):
@@ -215,6 +230,12 @@ class Studio(QDialog):
             action()
         except (InvalidTag, ValueError, OSError, sqlite3.Error, cv2.error, OverflowError):
             QMessageBox.warning(self, "Studio", "Vorgang fehlgeschlagen. Code, Frist, Bildpaket und Speicherort prüfen.")
+
+    def tether(self):
+        camera = Tether(self, self.parent().profile.currentIndex() == 1)
+        if camera.exec():
+            self.accept()
+            self.parent().start_analysis(camera.result_data, Path.home() / "Kameraaufnahme.jpg")
 
     def shoot(self):
         camera = Camera(self)

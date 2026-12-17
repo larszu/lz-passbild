@@ -6,6 +6,7 @@ from math import atan2, degrees
 from pathlib import Path
 
 import cv2
+from lighting import background, lighting
 import numpy as np
 from PIL import Image, ImageCms, ImageOps
 from pillow_heif import register_heif_opener
@@ -138,12 +139,7 @@ def review(image, crop, faces, child=False):
         add("Auflösung", f"{round(crop.width)} px Breite im Original")
 
     view = np.asarray(render_crop(image, crop, (280, 360)))
-    patches = np.concatenate((view[8:58, 8:42].reshape(-1, 3), view[8:58, -42:-8].reshape(-1, 3)))
-    spread = np.max(np.percentile(patches, 90, axis=0) - np.percentile(patches, 10, axis=0))
-    if spread > 32:
-        add("Hintergrund", "Obere Bildecken sind ungleichmäßig. Hintergrund prüfen.", True)
-    else:
-        add("Hintergrund", "Obere Bildecken wirken gleichmäßig. Schatten und Kontrast ansehen.")
+    add("Hintergrund", *background(view, faces[0] if len(faces) == 1 else None, crop))
 
     if len(faces) != 1:
         detail = "Kein Gesicht erkannt." if not faces else f"{len(faces)} Gesichter im Original erkannt."
@@ -175,15 +171,10 @@ def review(image, crop, faces, child=False):
         detail = np.asarray(image.resize((180, 200), Image.Resampling.LANCZOS, box=face_box))
         gray = cv2.cvtColor(detail, cv2.COLOR_RGB2GRAY)
         sharpness = cv2.Laplacian(gray, cv2.CV_32F).var()
-        central = gray[35:162, 25:155]
-        left_light, right_light = central[:, :65].mean(), central[:, 65:].mean()
-        shadows = abs(left_light - right_light) > 30
-        clipping = (central < 15).mean() > 0.18 or (central > 247).mean() > 0.18
         soft = sharpness < 45
         add("Schärfe", "Gesicht wirkt weich oder unscharf." if soft
             else "Gesichtsdetails wirken scharf.", soft)
-        add("Ausleuchtung", "Gesicht auf Schatten oder ausgefressene Stellen prüfen."
-            if shadows or clipping else "Stichprobe ohne auffällige Helligkeitsunterschiede.", shadows or clipping)
+        add("Ausleuchtung", *lighting(gray))
         chroma = np.ptp(detail, axis=2)
         if np.percentile(chroma, 90) < 5:
             add("Farbe", "Gesicht wirkt monochrom. Für digitale Lichtbilder ist Farbe erforderlich.", True)
