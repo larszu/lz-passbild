@@ -1,0 +1,40 @@
+# LZ Passbild
+
+Eine lokale Qt-Desktop-App für deutsche Passbildausschnitte. Sie verwendet OpenCV und das mitgelieferte YuNet-Modell. Fotos werden auf dem Rechner verarbeitet.
+
+## Foto bearbeiten
+
+1. Originaldatei öffnen oder ins Fenster ziehen. JPG, PNG, TIFF, WebP und HEIC werden unterstützt. Die App berücksichtigt die EXIF-Drehrichtung.
+2. Profil wählen. Bei genau einem erkannten Gesicht setzt die App den ersten 35 × 45-mm-Ausschnitt anhand von Augen, Nase, Mund und geschätzter Kopfgröße. Der Erwachsenen-Zuschnitt zielt auf 75 % Kopfhöhe. Bei Kindern unter zehn Jahren liegt der Zielwert bei 65 %.
+3. Ausschnitt ziehen und mit Mausrad oder Regler zoomen. Mit den Pfeiltasten lässt sich der fokussierte Ausschnitt pixelweise verschieben. Umschalt vergrößert den Schritt. Die Hilfslinien markieren die geschätzte Position von Scheitel, Augen und Kinn.
+4. JPG oder PDF-Druckbogen speichern. Das JPG ist 840 × 1080 Pixel groß und enthält ein sRGB-Profil. Der 150 × 100-mm-Bogen enthält acht 35 × 45-mm-Fotos. Für die tatsächlichen Maße beim Drucken 100 % wählen.
+
+Die Bildprüfung zeigt Hinweise zu Auflösung, Kopfausschnitt, Kopfhaltung, Schärfe, Ausleuchtung und den oberen Ecken des Hintergrunds. Kopfgröße und -haltung sind Schätzungen. Bei Babys, Kopfbedeckungen und knapp aufgenommenen Bildern besonders sorgfältig prüfen. Mimik, Blick, verdeckte Augen, Scheitel, Schatten und Hintergrund lassen sich in der Vorschau visuell beurteilen. Bei keinem oder mehreren erkannten Gesichtern setzt die App einen mittigen Startausschnitt und zeigt einen Hinweis.
+
+## Amtliche Ausweisanträge und Echtheit
+
+Anlage 8 der Passverordnung beschreibt unter anderem die Kopfgröße, Frontalansicht, Schärfe, Ausleuchtung und den Hintergrund. Für Reisepass und Personalausweis in Deutschland wird das digitale Foto in der Behörde aufgenommen oder über einen angebundenen Fotodienst bereitgestellt. § 16 PassV regelt auch, wann bei der Passbeantragung im Ausland ein Papierfoto möglich ist. [Anlage 8 PassV](https://www.gesetze-im-internet.de/passv_2007/anlage_8.html) · [§ 16 PassV](https://www.gesetze-im-internet.de/passv_2007/__16.html) · [BSI TR-03170](https://www.bsi.bund.de/DE/Themen/Unternehmen-und-Organisationen/Standards-und-Zertifizierung/Technische-Richtlinien/TR-nach-Thema-sortiert/tr03170/tr-03170.html)
+
+Die App speichert eigene JPG- und PDF-Dateien für Vorschau, Druck oder Anwendungen, die Dateien akzeptieren. Sie kann weder die Aufnahmeherkunft beglaubigen noch Morphing oder KI-Manipulation aus einer einzelnen Datei zuverlässig bestimmen. Der Export verwendet Ausschnitt und Skalierung des Fotos, mit optionaler Drehung und Farbprofilkonvertierung. Die Originaldatei bleibt erhalten. Es gibt keine Gesichtsretusche oder Hintergrundersetzung.
+
+## Start und Build
+
+Die Python-App verwendet Qt Widgets ohne Browser oder Electron. Die Pakete enthalten die Laufzeit. Den gesamten entpackten Ordner auf Windows und Linux zusammenlassen. Unter Linux werden für die Oberfläche die Qt-Systembibliotheken der Distribution benötigt, unter Debian oder Ubuntu beispielsweise `libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0 libdbus-1-3 libfontconfig1`. Das macOS-Paket benötigt macOS 15 oder neuer.
+
+Mit Python 3.12 aus dem Quellcode starten:
+
+```sh
+python -m pip install -r requirements.txt
+python passbild.py
+```
+
+Auf dem jeweiligen Betriebssystem paketieren:
+
+```sh
+python -m pip install -r requirements-build.txt
+python -m PyInstaller --noconfirm Passbild.spec
+```
+
+Die Build-Matrix umfasst macOS auf Apple Silicon und Intel, Windows x64 sowie Linux x64 und ARM64. Der Pakettest `--self-test` prüft das Laden des Modells und beide Exportpfade. [Build-Workflow](.github/workflows/build.yml)
+
+YuNet stammt aus dem [OpenCV Model Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet). Das mitgelieferte Modell ist unter MIT lizenziert. [Modelllizenz](assets/YUNET-LICENSE)
