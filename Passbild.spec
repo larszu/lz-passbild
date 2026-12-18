@@ -1,7 +1,13 @@
 from sys import platform
 
+binaries = []
+if platform == 'win32':
+    from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
+    _, binaries = collect_delvewheel_libs_directory('zxingcpp', libdir_name='zxing_cpp.libs')
+
 analysis = Analysis(
     ['passbild.py'],
+    binaries=binaries,
     datas=[('assets/yunet.onnx', 'assets'), ('assets/YUNET-LICENSE', 'assets'), ('assets/icon.png', 'assets')]
 )
 pyz = PYZ(analysis.pure)
