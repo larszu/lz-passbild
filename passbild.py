@@ -513,4 +513,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--self-test"]:
+        try:
+            main()
+        except Exception:
+            import traceback
+            Path("self-test-error.log").write_text(traceback.format_exc(), encoding="utf-8")
+            sys.exit(1)
+    else:
+        main()

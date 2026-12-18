@@ -56,7 +56,7 @@ def camera_environment():
         if sys.platform.startswith("linux"):
             env["LD_LIBRARY_PATH"] = str(root)
         if os.name == "nt":
-            env["PATH"] = str(root) + os.pathsep + str(Path(env["SystemRoot"]) / "System32")
+            env["PATH"] = str(root) + os.pathsep + str(Path(env["SYSTEMROOT"]) / "System32")
     return env
 
 
