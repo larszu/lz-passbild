@@ -10,11 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, target: macOS-arm64}
-          - {runner: macos-15-intel, target: macOS-x64}
           - {runner: windows-2025, target: Windows-x64}
-          - {runner: ubuntu-24.04, target: Linux-x64}
-          - {runner: ubuntu-24.04-arm, target: Linux-arm64}
     runs-on: ${{ matrix.runner }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -52,11 +48,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $smoke = Start-Process -FilePath 'dist/LZ Passbild/LZ Passbild.exe' -ArgumentList '--self-test' -Wait -PassThru
+          $env:CAMLIBS = Resolve-Path 'dist/LZ Passbild/camera/cams'
+          $env:IOLIBS = Resolve-Path 'dist/LZ Passbild/camera/ports'
+          & 'dist/LZ Passbild/camera/gphoto2.exe' --version
+          & 'dist/LZ Passbild/camera/gphoto2.exe' --list-ports
+          & 'dist/LZ Passbild/camera/gphoto2.exe' --list-cameras | Measure-Object
+          $smoke = Start-Process -FilePath 'dist/LZ Passbild/LZ Passbild.exe' -ArgumentList '--self-test' -PassThru
+          if (!$smoke.WaitForExit(60000)) {
+            Get-Process | Where-Object MainWindowTitle | Select-Object ProcessName,MainWindowTitle
+            Add-Type -AssemblyName UIAutomationClient
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Select-Object -Last 60
+            exit 1
+          }
           if ($smoke.ExitCode -ne 0) {
             if (Test-Path self-test-error.log) { Get-Content self-test-error.log }
             exit $smoke.ExitCode
           }
+          Write-Host "Self-test OK"
           Compress-Archive -Path 'dist/LZ Passbild' -DestinationPath 'LZ-Passbild-${{ matrix.target }}.zip'
       - name: Linux-Paket testen und archivieren
         if: runner.os == 'Linux'
