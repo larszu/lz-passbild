@@ -28,11 +28,12 @@ python -m pip install -r requirements.txt
 python passbild.py
 ```
 
-Auf dem jeweiligen Betriebssystem paketieren:
+Zum Paketieren gPhoto2 mit Kameramodulen auf dem Build-Rechner bereitstellen (Homebrew, apt oder MSYS2 UCRT64). Unter Windows GPHOTO2_BIN auf die gphoto2.exe setzen. Der letzte Schritt kopiert CLI, Treiber und Bibliotheken ins Paket.
 
 ```sh
 python -m pip install -r requirements-build.txt
 python -m PyInstaller --noconfirm Passbild.spec
+python bundle_camera.py
 ```
 
 Die Build-Matrix umfasst macOS auf Apple Silicon und Intel, Windows x64 sowie Linux x64 und ARM64. Der Pakettest `--self-test` prüft das Laden des Modells und beide Exportpfade. [Build-Workflow](.github/workflows/build.yml)
