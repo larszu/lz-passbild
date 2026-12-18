@@ -494,6 +494,9 @@ def main():
     app.setWindowIcon(QIcon(str(Path(__file__).with_name("assets") / "icon.png")))
     app.setStyleSheet(STYLE)
     if sys.argv[1:] == ["--self-test"]:
+        from tether import test_runtime
+        if getattr(sys, "frozen", False):
+            test_runtime()
         with tempfile.TemporaryDirectory() as folder:
             image = Image.new("RGB", (630, 810), "#e8e8e8")
             crop = auto_crop(image.size)

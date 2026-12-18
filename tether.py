@@ -1,5 +1,7 @@
 """Serialized gPhoto2 controls and shared live portrait feedback."""
 import os
+import sys
+import subprocess
 import re
 import shutil
 import tempfile
@@ -27,11 +29,44 @@ def feedback(image, child=False):
     return " · ".join(warnings) or "Ein Gesicht · Hintergrund und Licht wirken gleichmäßig"
 
 
+def camera_dir():
+    base = Path(sys.executable).parent
+    if sys.platform == "darwin":
+        base = base.parent / "Resources"
+    return base / "camera"
+
+
 def executable():
+    if getattr(sys, "frozen", False):
+        name = "gphoto2.exe" if os.name == "nt" else "gphoto2"
+        return shutil.which(str(camera_dir() / name))
     for path in (os.getenv("GPHOTO2_BIN"), "gphoto2", "/opt/homebrew/bin/gphoto2", "/usr/local/bin/gphoto2"):
         if path and shutil.which(path):
             return shutil.which(path)
     return None
+
+
+def camera_environment():
+    env = dict(os.environ, LC_ALL="C")
+    env.pop("DYLD_LIBRARY_PATH", None)
+    env.pop("LD_LIBRARY_PATH", None)
+    if getattr(sys, "frozen", False):
+        root = camera_dir()
+        env.update(CAMLIBS=str(root / "cams"), IOLIBS=str(root / "ports"))
+        if sys.platform.startswith("linux"):
+            env["LD_LIBRARY_PATH"] = str(root)
+        if os.name == "nt":
+            env["PATH"] = str(root) + os.pathsep + str(Path(env["SystemRoot"]) / "System32")
+    return env
+
+
+def test_runtime():
+    env = camera_environment()
+    env["PATH"] = str(camera_dir())
+    for flag, expected in [("--list-cameras", b"Canon"), ("--list-ports", b"ptpip:")]:
+        result = subprocess.check_output([executable(), flag], env=env, timeout=40)
+        if expected not in result:
+            raise RuntimeError(f"gPhoto2 driver test failed: {flag}")
 
 
 def devices(output):
@@ -58,13 +93,9 @@ class Tether(QDialog):
         self.result_data = None
         self.temp = tempfile.TemporaryDirectory()
         self.process = QProcess(self)
-        env = QProcessEnvironment.systemEnvironment()
-        env.insert("LC_ALL", "C")
-        env.remove("DYLD_LIBRARY_PATH")
-        if "LD_LIBRARY_PATH_ORIG" in os.environ:
-            env.insert("LD_LIBRARY_PATH", os.environ["LD_LIBRARY_PATH_ORIG"])
-        else:
-            env.remove("LD_LIBRARY_PATH")
+        env = QProcessEnvironment()
+        for key, value in camera_environment().items():
+            env.insert(key, value)
         self.process.setProcessEnvironment(env)
         self.process.setWorkingDirectory(self.temp.name)
         self.process.finished.connect(self.complete)
