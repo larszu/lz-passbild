@@ -35,16 +35,23 @@ def dependencies(source):
             for entry in getattr(pe, "DIRECTORY_ENTRY_IMPORT", []):
                 dll = binary.parent / entry.dll.decode()
                 if dll.is_file():
-                    yield dll
+                    yield str(dll), dll
     elif mac:
         for line in output("otool", "-L", source).splitlines()[1:]:
             path = line.strip().split(" (compatibility")[0]
             if path.startswith(("/usr/local/", "/opt/homebrew/")):
-                yield Path(path)
+                yield path, Path(path)
+            elif path.startswith(("@rpath/", "@loader_path/")):
+                resolved = source.parent / Path(path).name
+                if not resolved.is_file():
+                    resolved = prefix / "lib" / Path(path).name
+                if not resolved.is_file():
+                    raise RuntimeError(f"Unresolved dependency: {source} -> {path}")
+                yield path, resolved
     else:
         for path in re.findall(r"=> (/\S+)", output("ldd", source)):
             if not re.match(r"lib(c|m|pthread|dl|rt|resolv|util)\.so\.", Path(path).name):
-                yield Path(path)
+                yield path, Path(path)
 
 
 def install(source, target):
@@ -54,11 +61,11 @@ def install(source, target):
     shutil.copyfile(source, target)
     target.chmod(0o755)
     changes = []
-    for dep in dependencies(source):
+    for reference, dep in dependencies(source):
         install(dep, root / dep.name)
         if mac:
             relative = os.path.relpath(root / dep.name, target.parent)
-            changes.extend(["-change", str(dep), "@loader_path/" + relative])
+            changes.extend(["-change", reference, "@loader_path/" + relative])
     if mac:
         if target.suffix == ".dylib":
             changes.extend(["-id", "@loader_path/" + target.name])
