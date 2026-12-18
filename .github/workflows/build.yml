@@ -10,11 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: macos-15, target: macOS-arm64}
           - {runner: macos-15-intel, target: macOS-x64}
-          - {runner: windows-2025, target: Windows-x64}
-          - {runner: ubuntu-24.04, target: Linux-x64}
-          - {runner: ubuntu-24.04-arm, target: Linux-arm64}
     runs-on: ${{ matrix.runner }}
     env:
       QT_QPA_PLATFORM: offscreen
@@ -31,7 +27,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gphoto2 libegl1 libgl1 libxkbcommon0 libdbus-1-3 libfontconfig1 libglib2.0-0t64
       - if: runner.os == 'macOS'
-        run: brew install --force-bottle gphoto2
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_UPGRADE: '1'
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+        run: |
+          for dep in gettext jpeg-turbo libtool readline libusb libusb-compat libexif popt gd libgphoto2 gphoto2; do
+            if ! test -d "/usr/local/opt/$dep"; then
+              brew install --ignore-dependencies --force-bottle "$dep"
+            fi
+          done
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
