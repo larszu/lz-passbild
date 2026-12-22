@@ -65,13 +65,15 @@ jobs:
       - name: macOS-Paket signieren, testen und archivieren
         if: runner.os == 'macOS'
         env:
-          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
-          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
-          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          MAC_CERT_P12_BASE64: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.MAC_CERT_P12_BASE64 || '' }}
+          MAC_CERT_PASSWORD: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.MAC_CERT_PASSWORD || '' }}
+          APPLE_API_KEY_P8_BASE64: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_KEY_P8_BASE64 || '' }}
+          APPLE_API_KEY_ID: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_ISSUER || '' }}
         # Signierung siehe packaging/mac-signieren.sh und lz-lizenz/docs/signierung.md.
         # Ohne Secrets wird ad hoc signiert und weitergebaut, der Lauf bleibt gruen.
+        # Richtig signiert wird nur bei Tags und von Hand gestarteten Laeufen: 204 Dateien mit
+        # Zeitstempel und die Notarisierung dauern je Mac rund zehn Minuten.
         #
         # Reihenfolge: erst signieren, dann der Selbsttest (er soll die Fassung starten,
         # die auch ausgeliefert wird - unter Hardened Runtime scheitert ein falsches
