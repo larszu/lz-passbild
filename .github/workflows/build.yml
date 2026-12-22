@@ -62,11 +62,34 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m PyInstaller --noconfirm Passbild.spec
       - run: python bundle_camera.py
-      - name: macOS-Paket testen und archivieren
+      - name: macOS-Paket signieren, testen und archivieren
         if: runner.os == 'macOS'
+        env:
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_API_KEY_P8_BASE64: ${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        # Signierung siehe packaging/mac-signieren.sh und lz-lizenz/docs/signierung.md.
+        # Ohne Secrets wird ad hoc signiert und weitergebaut, der Lauf bleibt gruen.
+        #
+        # Reihenfolge: erst signieren, dann der Selbsttest (er soll die Fassung starten,
+        # die auch ausgeliefert wird - unter Hardened Runtime scheitert ein falsches
+        # Entitlement genau hier und nicht erst beim Nutzer), dann einpacken.
         run: |
+          set -eu
+          . packaging/mac-signieren.sh
+          lz_signiere "dist/LZ Passbild.app" packaging/entitlements.mac.plist
           "dist/LZ Passbild.app/Contents/MacOS/LZ Passbild" --self-test
           ditto -c -k --sequesterRsrc --keepParent "dist/LZ Passbild.app" "LZ-Passbild-${{ matrix.target }}.zip"
+          # notarytool nimmt das Zip entgegen, angeheftet wird aber an das Bundle;
+          # danach noch einmal packen, damit das Zip die Heftung enthaelt. Ohne
+          # Signier-Secrets faellt beides weg und das erste Zip bleibt stehen.
+          if [ "$LZ_SIGNIERT" = 1 ]; then
+            lz_notarisiere "LZ-Passbild-${{ matrix.target }}.zip" "dist/LZ Passbild.app"
+            rm -f "LZ-Passbild-${{ matrix.target }}.zip"
+            ditto -c -k --sequesterRsrc --keepParent "dist/LZ Passbild.app" "LZ-Passbild-${{ matrix.target }}.zip"
+          fi
       - name: Windows-Paket testen und archivieren
         if: runner.os == 'Windows'
         shell: pwsh
