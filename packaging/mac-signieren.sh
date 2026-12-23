@@ -4,7 +4,8 @@
 #
 # Secrets (Namen wie in lz-lizenz/docs/signierung.md):
 #   MAC_CERT_P12_BASE64, MAC_CERT_PASSWORD, APPLE_API_KEY_P8_BASE64, APPLE_API_KEY_ID, APPLE_API_ISSUER
-# Fehlt eines davon, wird ad hoc signiert und weitergebaut.
+# Fehlt eines davon, wird nur fuer Testpakete ad hoc signiert.
+# LZ_SIGNING_REQUIRED=true erzwingt echte Developer-ID-Signierung + Notarisierung.
 #
 # Verwendung:
 #   . packaging/mac-signieren.sh
@@ -60,6 +61,10 @@ if [ -n "${MAC_CERT_P12_BASE64:-}" ] && [ -n "${MAC_CERT_PASSWORD:-}" ] \
   LZ_SIGNIERT=1
   echo "macOS: Developer ID Application, Notarisierung mit notarytool"
 else
+  if [ "${LZ_SIGNING_REQUIRED:-false}" = true ]; then
+    echo "FEHLER: Release braucht vollstaendige Developer-ID- und Notarisierungs-Secrets." >&2
+    exit 1
+  fi
   echo "macOS: kein vollstaendiger Satz Signier-Secrets - ad hoc signiert, nicht notarisiert"
 fi
 
@@ -101,8 +106,9 @@ lz_notarisiere() {
   _antwort=$(xcrun notarytool submit "$_datei" --key "$LZ_SIGNIER_ORDNER/schluessel.p8" \
     --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER" --wait --output-format json)
   # notarytool endet je nach Fassung auch bei "Invalid" mit 0, deshalb den Status selbst lesen.
-  case "$_antwort" in
-    *'"Accepted"'*) ;;
+  _status=$(printf '%s' "$_antwort" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("status", ""))')
+  case "$_status" in
+    Accepted) ;;
     *) echo "FEHLER: Notarisierung abgelehnt: $_antwort" >&2
        _id=$(printf '%s' "$_antwort" | sed -n 's/.*"id" *: *"\([^"]*\)".*/\1/p' | head -1)
        [ -z "$_id" ] || xcrun notarytool log "$_id" --key "$LZ_SIGNIER_ORDNER/schluessel.p8" \
