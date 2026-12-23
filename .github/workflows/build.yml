@@ -62,11 +62,49 @@ jobs:
       - run: python -m pip install -r requirements-build.txt
       - run: python -m PyInstaller --noconfirm Passbild.spec
       - run: python bundle_camera.py
-      - name: macOS-Paket testen und archivieren
+      - name: macOS-Paket signieren, testen und archivieren
         if: runner.os == 'macOS'
+        env:
+          LZ_SIGNING_REQUIRED: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+          MAC_CERT_P12_BASE64: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.MAC_CERT_P12_BASE64 || '' }}
+          MAC_CERT_PASSWORD: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.MAC_CERT_PASSWORD || '' }}
+          APPLE_API_KEY_P8_BASE64: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_KEY_P8_BASE64 || '' }}
+          APPLE_API_KEY_ID: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ (startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch') && secrets.APPLE_API_ISSUER || '' }}
+        # Signierung siehe packaging/mac-signieren.sh und lz-lizenz/docs/signierung.md.
+        # PR- und Branch-Push-Pakete sind ausschliesslich ad-hoc Testartefakte.
+        # Tag- und manuelle Release-Builds brechen ohne vollstaendige Signier-Secrets ab.
+        # Richtig signiert wird nur bei Tags und von Hand gestarteten Laeufen: 204 Dateien mit
+        # Zeitstempel und die Notarisierung dauern je Mac rund zehn Minuten.
+        #
+        # Reihenfolge: erst signieren, dann der Selbsttest (er soll die Fassung starten,
+        # die auch ausgeliefert wird - unter Hardened Runtime scheitert ein falsches
+        # Entitlement genau hier und nicht erst beim Nutzer), dann einpacken.
         run: |
+          set -eu
+          . packaging/mac-signieren.sh
+          lz_signiere "dist/LZ Passbild.app" packaging/entitlements.mac.plist
           "dist/LZ Passbild.app/Contents/MacOS/LZ Passbild" --self-test
           ditto -c -k --sequesterRsrc --keepParent "dist/LZ Passbild.app" "LZ-Passbild-${{ matrix.target }}.zip"
+          # notarytool nimmt das Zip entgegen, angeheftet wird aber an das Bundle;
+          # danach noch einmal packen, damit das Zip die Heftung enthaelt. Ohne
+          # Signier-Secrets bleibt nur das explizit markierte Testartefakt stehen.
+          if [ "$LZ_SIGNIERT" = 1 ]; then
+            lz_notarisiere "LZ-Passbild-${{ matrix.target }}.zip" "dist/LZ Passbild.app"
+            rm -f "LZ-Passbild-${{ matrix.target }}.zip"
+            ditto -c -k --sequesterRsrc --keepParent "dist/LZ Passbild.app" "LZ-Passbild-${{ matrix.target }}.zip"
+            # Verify the archive that users would actually receive, not just the build directory.
+            check_dir=$(mktemp -d)
+            ditto -x -k "LZ-Passbild-${{ matrix.target }}.zip" "$check_dir"
+            check_app="$check_dir/LZ Passbild.app"
+            codesign --verify --deep --strict "$check_app"
+            codesign -dv --verbose=4 "$check_app" 2>&1 | grep -q 'Authority=Developer ID Application:'
+            xcrun stapler validate "$check_app"
+            spctl --assess --type execute "$check_app"
+            rm -rf "$check_dir"
+          else
+            mv "LZ-Passbild-${{ matrix.target }}.zip" "LZ-Passbild-${{ matrix.target }}-ADHOC-TEST.zip"
+          fi
       - name: Windows-Paket testen und archivieren
         if: runner.os == 'Windows'
         shell: pwsh
@@ -85,6 +123,6 @@ jobs:
           tar -czf "LZ-Passbild-${{ matrix.target }}.tar.gz" -C dist "LZ Passbild"
       - uses: actions/upload-artifact@v6
         with:
-          name: LZ-Passbild-${{ matrix.target }}
-          path: LZ-Passbild-${{ matrix.target }}.*
+          name: LZ-Passbild-${{ matrix.target }}${{ runner.os == 'macOS' && !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' && '-ADHOC-TEST' || '' }}
+          path: LZ-Passbild-${{ matrix.target }}${{ runner.os == 'macOS' && !startsWith(github.ref, 'refs/tags/') && github.event_name != 'workflow_dispatch' && '-ADHOC-TEST' || '' }}.*
           if-no-files-found: error
